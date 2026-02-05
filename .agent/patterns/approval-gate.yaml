@@ -1,0 +1,402 @@
+---
+# approval-gate.yaml - Pattern Reusável
+# Genesis Kit v2.0 - Multi-Entry Point System
+# Criado: 2026-02-05
+---
+
+pattern:
+  name: ApprovalGate
+  version: 1.0
+  type: reusable_pattern
+  description: |
+    Pattern de gates de aprovação reutilizável.
+    Usado em todos os 6 workflows para consistência.
+    
+    Apresenta artefato ao usuário com opções de ação:
+    - Aprovar e continuar
+    - Editar artefato
+    - Refazer fase
+    - Brainstorm alternativas
+    - Pausar workflow
+
+# ============================================================
+# SCHEMA - Estrutura de Dados
+# ============================================================
+
+schema:
+  gate_config:
+    gate_id:
+      type: string
+      required: true
+      format: "{WORKFLOW}_{PHASE}_APPROVAL"
+      example: "AUTO_BMAD_PRD_APPROVAL"
+      description: Identificador único do gate
+    
+    artifact_path:
+      type: absolute_path
+      required: true
+      validation: file_exists
+      example: "c:\\...\\docs\\01_Planejamento\\historia-XXX\\PRD.md"
+      description: Caminho absoluto do artefato criado
+    
+    artifact_summary:
+      type: string
+      required: false
+      max_length: 300
+      format: "3 bullet points (markdown)"
+      description: Resumo executivo do artefato (auto-gerado se vazio)
+    
+    phase_name:
+      type: string
+      required: true
+      example: "PRD Creation"
+      description: Nome legível da fase concluída
+    
+    phase_agent:
+      type: string
+      required: true
+      validation: is_valid_agent_id
+      example: "pm"
+      description: Agente responsável pela fase (para edições)
+    
+    next_phase:
+      type: string
+      required: false
+      default: null
+      example: "phase_2_architecture"
+      description: ID da próxima fase (se aprovar)
+
+# ============================================================
+# OPERATIONS - Lógica do Pattern
+# ============================================================
+
+operations:
+  present_gate:
+    description: "Apresenta gate de aprovação ao usuário"
+    
+    input:
+      - gate_config: object (schema acima)
+    
+    output:
+      - user_decision: string (approve|edit|redo|brainstorm|pause)
+      - next_action: object (parâmetros para executar decisão)
+    
+    steps:
+      1_validate_config:
+        action: |
+          Valida gate_config contra schema
+          Verifica se artifact_path existe
+          Verifica se phase_agent é válido
+        
+        error_handling: |
+          Se validação falhar:
+            - Retornar erro descritivo
+            - Não apresentar gate
+      
+      2_read_artifact:
+        action: |
+          artifact_content = read_file(gate_config.artifact_path)
+          artifact_size = get_file_size(artifact_path)
+          artifact_lines = count_lines(artifact_content)
+        
+        cache: true  # Cache para não reler múltiplas vezes
+      
+      3_generate_summary:
+        action: |
+          if artifact_summary provided:
+            summary = artifact_summary
+          else:
+            # Auto-resumo (primeiras 3 seções H2)
+            summary = extract_h2_sections(artifact_content, limit=3)
+      
+      4_present_to_user:
+        action: |
+          display_formatted_message:
+            📄 **{phase_name} Completado!**
+            
+            📁 Artefato criado:
+            - {artifact_path}
+            - Tamanho: {artifact_size} ({artifact_lines} linhas)
+            
+            🔍 Resumo:
+            {summary}
+            
+            ⏯️ **O que deseja fazer?**
+        
+        display_options:
+          option_1:
+            id: approve
+            label: "✅ Aprovar e Continuar"
+            emoji: "✅"
+            description: "Prossegue para próxima fase"
+            shortcut: "1"
+          
+          option_2:
+            id: edit
+            label: "✏️ Editar Artefato"
+            emoji: "✏️"
+            description: "Invoca {phase_agent} para editar {artifact_path}"
+            shortcut: "2"
+          
+          option_3:
+            id: redo
+            label: "🔄 Refazer Fase"
+            emoji: "🔄"
+            description: "Limpa artefatos e reinicia fase atual"
+            shortcut: "3"
+          
+          option_4:
+            id: brainstorm
+            label: "💡 Brainstorm Alternativas"
+            emoji: "💡"
+            description: "Executa /brainstorm antes de refazer"
+            shortcut: "4"
+          
+          option_5:
+            id: pause
+            label: "⏸️ Pausar Aqui"
+            emoji: "⏸️"
+            description: "Salva estado e permite retomar depois"
+            shortcut: "5"
+      
+      5_wait_for_user_input:
+        action: |
+          user_choice = wait_for_input(
+            timeout: null,  # Indefinido
+            valid_options: ["1", "2", "3", "4", "5", 
+                           "approve", "edit", "redo", "brainstorm", "pause"]
+          )
+          
+          normalize_choice:
+            "1" -> "approve"
+            "2" -> "edit"
+            "3" -> "redo"
+            "4" -> "brainstorm"
+            "5" -> "pause"
+      
+      6_log_decision:
+        action: |
+          log_entry:
+            timestamp: ISO8601_now()
+            gate_id: gate_config.gate_id
+            user_decision: user_choice
+            artifact_path: gate_config.artifact_path
+          
+          append_to: "docs/01_Planejamento/.bmad-decisions.log"
+      
+      7_execute_decision:
+        action: |
+          match user_choice:
+            case "approve":
+              return {
+                decision: "approve",
+                next_action: {
+                  type: "goto_phase",
+                  phase_id: gate_config.next_phase
+                }
+              }
+            
+            case "edit":
+              invoke_agent(
+                agent_id: gate_config.phase_agent,
+                action: "edit",
+                artifact_path: gate_config.artifact_path
+              )
+              # Recursivo: Reapresenta gate após edição
+              return present_gate(gate_config)
+            
+            case "redo":
+              clear_artifacts(current_phase)
+              return {
+                decision: "redo",
+                next_action: {
+                  type: "restart_phase",
+                  phase_id: current_phase
+                }
+              }
+            
+            case "brainstorm":
+              brainstorm_output = execute_workflow(
+                workflow: "/brainstorm",
+                context: {
+                  topic: gate_config.phase_name,
+                  artifact: gate_config.artifact_path
+                }
+              )
+              # Usa output de brainstorm para refazer fase
+              return {
+                decision: "brainstorm_and_redo",
+                next_action: {
+                  type: "restart_phase_with_context",
+                  phase_id: current_phase,
+                  context: brainstorm_output
+                }
+              }
+            
+            case "pause":
+              state_manager.save_state(workflow_context)
+              return {
+                decision: "pause",
+                next_action: {
+                  type: "exit_workflow",
+                  status: "PAUSED",
+                  resume_command: "/resume-bmad"
+                }
+              }
+
+# ============================================================
+# ERROR HANDLING
+# ============================================================
+
+error_handling:
+  on_invalid_config:
+    action: |
+      log_error(gate_id, validation_errors)
+      notify_user("Configuração de gate inválida: {errors}")
+      return { decision: "error", skip_gate: true }
+  
+  on_artifact_not_found:
+    action: |
+      log_error(gate_id, "Artifact not found: {artifact_path}")
+      notify_user("Artefato não encontrado. Verifique o caminho.")
+      return { decision: "error", skip_gate: true }
+  
+  on_user_timeout:
+    # Não aplicável (timeout=null), mas documentado para clareza
+    action: |
+      # Se implementar timeout futuro:
+      state_manager.save_state_auto()
+      notify_user("Gate expirou. Estado auto-salvo.")
+
+# ============================================================
+# USAGE EXAMPLES
+# ============================================================
+
+usage_examples:
+  example_1_auto_bmad_prd:
+    workflow: "/auto-bmad"
+    phase: "phase_1_prd"
+    
+    code: |
+      # No workflow auto-bmad.md:
+      
+      phase_1_prd:
+        agent: pm
+        action: create_prd(...)
+        
+        gate:
+          pattern: approval-gate
+          config:
+            gate_id: "AUTO_BMAD_PRD_APPROVAL"
+            artifact_path: "docs/01_Planejamento/historia-XXX/PRD.md"
+            artifact_summary: |
+              - E-commerce B2C com 4 user personas
+              - Tech stack: Next.js + Supabase + Stripe
+              - 12 functional requirements
+            phase_name: "PRD Creation"
+            phase_agent: "pm"
+            next_phase: "phase_2_architecture"
+  
+  example_2_analyze_project:
+    workflow: "/analyze-project"
+    phase: "phase_4_tech_debt"
+    
+    code: |
+      # No workflow analyze-project.md:
+      
+      phase_4_tech_debt:
+        agent: code-archaeologist
+        skill: code-refactoring-tech-debt
+        action: analyze_debt(...)
+        
+        gate:
+          pattern: approval-gate
+          config:
+            gate_id: "ANALYZE_PROJECT_DEBT_APPROVAL"
+            artifact_path: "docs/.../tech-debt-report.md"
+            phase_name: "Tech Debt Analysis"
+            phase_agent: "code-archaeologist"
+            next_phase: "phase_5_feature_opportunities"
+
+# ============================================================
+# TESTING
+# ============================================================
+
+testing:
+  unit_tests:
+    test_validate_config:
+      description: "Valida schema de gate_config"
+      cases:
+        - input: { gate_id: "TEST", artifact_path: "/valid/path.md", ... }
+          expect: validation_passed
+        
+        - input: { gate_id: "", artifact_path: null }
+          expect: validation_failed
+    
+    test_user_approval:
+      description: "Usuário aprova e vai para próxima fase"
+      mock:
+        user_input: "approve"
+      expect:
+        decision: "approve"
+        next_action.type: "goto_phase"
+    
+    test_recursive_edit:
+      description: "Usuário edita, agent re-executa, gate reapresenta"
+      mock:
+        user_input: "edit"
+        agent_execution: success
+      expect:
+        agent_invoked: "pm"
+        gate_presented_again: true
+    
+    test_brainstorm_integration:
+      description: "Usuário faz brainstorm, output usado para refazer"
+      mock:
+        user_input: "brainstorm"
+        brainstorm_output: { refined_prompt: "..." }
+      expect:
+        workflow_invoked: "/brainstorm"
+        phase_restarted_with_context: true
+  
+  integration_tests:
+    test_end_to_end:
+      description: "Gate completo em workflow real"
+      workflow: "/auto-bmad"
+      mock_user_sequence: ["approve", "edit", "approve", "approve"]
+      expect:
+        phases_completed: ["prd", "architecture", "stories", "code"]
+        gates_presented: 4
+        edits_performed: 1
+
+# ============================================================
+# METRICS
+# ============================================================
+
+metrics:
+  track:
+    - gate_presentations_total
+    - user_approvals_count
+    - user_edits_count
+    - user_redos_count
+    - brainstorm_invocations_count
+    - pauses_count
+    - average_decision_time_seconds
+  
+  report:
+    interval: weekly
+    aggregation: per_workflow
+
+# ============================================================
+# CHANGELOG
+# ============================================================
+
+changelog:
+  "1.0":
+    date: "2026-02-05"
+    changes:
+      - Initial implementation
+      - 5 options (approve, edit, redo, brainstorm, pause)
+      - Auto-summary generation
+      - Recursive edit support
+      - Brainstorm integration

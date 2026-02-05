@@ -1,0 +1,429 @@
+---
+# state-manager.yaml - Pattern Reusável
+# Genesis Kit v2.0 - Multi-Entry Point System
+# Criado: 2026-02-05
+---
+
+pattern:
+  name: StateManager
+  version: 1.0
+  type: reusable_pattern
+  description: |
+    Gerencia estado de workflows para pausar/resumir.
+    
+    Permite que usuário:
+    - Pause workflow em qualquer gate
+    - Retome do ponto exato onde parou
+    - Persista decisões e artefatos criados
+    - Rollback para fases anteriores (se necessário)
+
+# ============================================================
+# SCHEMA - Estrutura de State
+# ============================================================
+
+schema:
+  state_file:
+    path: "docs/01_Planejamento/.bmad-state.json"
+    format: json
+    encoding: utf-8
+    permissions: read_write
+    
+  state_structure:
+    workflow_id:
+      type: string
+      format: "{workflow_name}-{timestamp}-{random}"
+      example: "auto-bmad-20260205-001"
+      description: ID único do workflow em execução
+    
+    workflow_type:
+      type: string
+      enum: [auto-bmad, bmad-from-prd, bmad-from-architecture, 
+             analyze-project, tech-debt-report, brainstorm]
+      description: Tipo de workflow pausado
+    
+    current_phase:
+      type: string
+      example: "phase_3_architecture"
+      description: Fase atual (onde parou)
+    
+    phases_completed:
+      type: array
+      items: string
+      example: ["phase_0_discovery", "phase_1_prd", "phase_2_architecture"]
+      description: Lista de fases já concluídas
+    
+    artifacts_created:
+      type: array
+      items:
+        path: absolute_path
+        phase: string
+        agent: string
+        timestamp: iso8601
+      example:
+        - path: "docs/.../PRD.md"
+          phase: "phase_1_prd"
+          agent: "pm"
+          timestamp: "2026-02-05T10:30:00Z"
+      description: Artefatos gerados até o momento
+    
+    user_decisions:
+      type: object
+      description: Decisões do usuário em cada gate
+      example:
+        prd_approval: "approved"
+        architecture_approval: "edited_then_approved"
+        stories_approval: "paused"
+    
+    context:
+      type: object
+      description: Contexto específico do workflow
+      properties:
+        input_prompt: string  # Para auto-bmad
+        prd_path: string      # Para bmad-from-prd
+        project_path: string  # Para analyze-project
+        brainstorm_output: object  # Se brainstorm foi usado
+    
+    metadata:
+      created_at: iso8601
+      updated_at: iso8601
+      paused_at: iso8601
+      resume_count: integer  # Quantas vezes foi resumido
+      total_duration_ms: integer  # Tempo total gasto
+
+# ============================================================
+# OPERATIONS
+# ============================================================
+
+operations:
+  save_state:
+    description: "Salva estado atual do workflow"
+    
+    input:
+      - workflow_context: object (todos campos do schema)
+    
+    output:
+      - state_file_path: absolute_path
+      - success: boolean
+    
+    action: |
+      # 1. Gerar workflow_id se novo
+      if not workflow_context.workflow_id:
+        workflow_context.workflow_id = generate_workflow_id()
+      
+      # 2. Atualizar timestamps
+      workflow_context.metadata.updated_at = now_iso8601()
+      workflow_context.metadata.paused_at = now_iso8601()
+      
+      # 3. Calcular duração
+      if workflow_context.metadata.created_at:
+        duration = now() - parse_iso8601(created_at)
+        workflow_context.metadata.total_duration_ms += duration
+      
+      # 4. Serializar para JSON
+      json_content = json_serialize(workflow_context, indent=2)
+      
+      # 5. Escrever arquivo
+      write_file(
+        path: "docs/01_Planejamento/.bmad-state.json",
+        content: json_content,
+        create_if_not_exists: true
+      )
+      
+      # 6. Log
+      log_info(
+        "State saved",
+        workflow_id: workflow_context.workflow_id,
+        current_phase: workflow_context.current_phase
+      )
+      
+      # 7. Notificar usuário
+      notify_user:
+        ✅ **Estado Salvo!**
+        
+        📁 Arquivo: docs/01_Planejamento/.bmad-state.json
+        🔢 Workflow ID: {workflow_id}
+        📍 Fase Pausada: {current_phase}
+        
+        Para retomar:
+        ```
+        /resume-bmad
+        ```
+      
+      return {
+        state_file_path: state_file_path,
+        success: true
+      }
+  
+  load_state:
+    description: "Carrega estado salvo de workflow"
+    
+    input:
+      - state_file_path: absolute_path (opcional, default: .bmad-state.json)
+    
+    output:
+      - workflow_context: object
+      - success: boolean
+    
+    action: |
+      # 1. Verificar se arquivo existe
+      if not file_exists(state_file_path):
+        log_error("State file not found", path: state_file_path)
+        notify_user("Nenhum workflow pausado encontrado.")
+        return { success: false }
+      
+      # 2. Ler arquivo
+      json_content = read_file(state_file_path)
+      
+      # 3. Deserializar
+      workflow_context = json_parse(json_content)
+      
+      # 4. Validar estrutura
+      if not validate_state_structure(workflow_context):
+        log_error("Invalid state structure")
+        notify_user("Estado corrompido. Não é possível retomar.")
+        return { success: false }
+      
+      # 5. Incrementar resume_count
+      workflow_context.metadata.resume_count += 1
+      workflow_context.metadata.updated_at = now_iso8601()
+      
+      # 6. Log
+      log_info(
+        "State loaded",
+        workflow_id: workflow_context.workflow_id,
+        resume_count: workflow_context.metadata.resume_count
+      )
+      
+      return {
+        workflow_context: workflow_context,
+        success: true
+      }
+  
+  resume_workflow:
+    description: "Retoma workflow do ponto exato onde parou"
+    
+    input:
+      - state_file_path: absolute_path (opcional)
+    
+    output:
+      - resume_success: boolean
+    
+    action: |
+      # 1. Carregar estado
+      result = load_state(state_file_path)
+      
+      if not result.success:
+        return { resume_success: false }
+      
+      workflow_context = result.workflow_context
+      
+      # 2. Notificar usuário sobre retomada
+      notify_user:
+        🔄 **Retomando Workflow...**
+        
+        📋 Workflow: {workflow_type}
+        🔢 ID: {workflow_id}
+        📍 Continuando da fase: {current_phase}
+        ✅ Fases completadas: {len(phases_completed)}
+        📁 Artefatos criados: {len(artifacts_created)}
+      
+      # 3. Dispatcher para workflow correto
+      dispatch_workflow(
+        workflow_type: workflow_context.workflow_type,
+        start_from_phase: workflow_context.current_phase,
+        context: workflow_context
+      )
+      
+      return { resume_success: true }
+  
+  clear_state:
+    description: "Limpa estado salvo (após conclusão de workflow)"
+    
+    action: |
+      if file_exists(".bmad-state.json"):
+        # Backup antes de deletar
+        backup_path = ".bmad-state.{workflow_id}.backup.json"
+        copy_file(".bmad-state.json", backup_path)
+        
+        # Deletar estado ativo
+        delete_file(".bmad-state.json")
+        
+        log_info("State cleared", backup_path: backup_path)
+
+# ============================================================
+# ROLLBACK SUPPORT
+# ============================================================
+
+rollback:
+  rollback_to_phase:
+    description: "Volta para fase anterior (desfazer progresso)"
+    
+    input:
+      - target_phase: string
+    
+    action: |
+      workflow_context = load_state()
+      
+      # Encontrar índice da target_phase
+      phase_index = workflow_context.phases_completed.index(target_phase)
+      
+      # Remover fases posteriores
+      workflow_context.phases_completed = 
+        workflow_context.phases_completed[:phase_index+1]
+      
+      # Remover artefatos criados após target_phase
+      workflow_context.artifacts_created = 
+        [a for a in artifacts if a.phase in phases_completed]
+      
+      # Atualizar current_phase
+      workflow_context.current_phase = target_phase
+      
+      # Salvar estado modificado
+      save_state(workflow_context)
+      
+      notify_user:
+        ⏮️ **Rollback Executado**
+        
+        Voltou para: {target_phase}
+        Artefatos removidos: {removed_count}
+
+# ============================================================
+# USAGE EXAMPLES
+# ============================================================
+
+usage_examples:
+  example_1_pause_and_resume:
+    scenario: "Usuário pausa no Gate 2, fecha terminal, retoma no dia seguinte"
+    
+    code: |
+      # Dia 1 - Usuário pausa
+      USER: "/auto-bmad criar ecommerce..."
+      [PRD criado, aprovado]
+      [Architecture criado]
+      GATE 2: "O que deseja fazer?"
+      USER: "5" (Pausar)
+      
+      state_manager.save_state({
+        workflow_id: "auto-bmad-20260205-001",
+        workflow_type: "auto-bmad",
+        current_phase: "phase_2_architecture",
+        phases_completed: ["phase_0_discovery", "phase_1_prd"],
+        artifacts_created: [
+          { path: ".../PRD.md", phase: "phase_1_prd", ... }
+        ],
+        user_decisions: {
+          prd_approval: "approved"
+        },
+        context: {
+          input_prompt: "criar ecommerce..."
+        }
+      })
+      
+      # Dia 2 - Usuário retoma
+      USER: "/resume-bmad"
+      
+      state_manager.resume_workflow()
+      # Workflow continua da fase_2_architecture automaticamente
+  
+  example_2_rollback:
+    scenario: "Usuário aprova Architecture, mas depois percebe erro no PRD"
+    
+    code: |
+      # Estado atual
+      current_phase: "phase_3_stories"
+      phases_completed: ["phase_0", "phase_1_prd", "phase_2_architecture"]
+      
+      # Usuário quer voltar para PRD
+      state_manager.rollback_to_phase("phase_1_prd")
+      
+      # Novo estado
+      current_phase: "phase_1_prd"
+      phases_completed: ["phase_0"]
+      # Architecture foi removido
+
+# ============================================================
+# TESTING
+# ============================================================
+
+testing:
+  unit_tests:
+    test_save_and_load:
+      action: |
+        context = { workflow_id: "test-001", ... }
+        save_state(context)
+        loaded = load_state()
+        assert loaded.workflow_id == "test-001"
+    
+    test_resume_count:
+      action: |
+        save_state({ resume_count: 0 })
+        load_state()  # resume_count = 1
+        load_state()  # resume_count = 2
+        assert workflow_context.resume_count == 2
+    
+    test_rollback:
+      action: |
+        workflow_context.phases_completed = ["p0", "p1", "p2", "p3"]
+        rollback_to_phase("p1")
+        assert workflow_context.phases_completed == ["p0", "p1"]
+
+# ============================================================
+# FILE STRUCTURE
+# ============================================================
+
+file_examples:
+  example_state_file:
+    path: "docs/01_Planejamento/.bmad-state.json"
+    content: |
+      {
+        "workflow_id": "auto-bmad-20260205-001",
+        "workflow_type": "auto-bmad",
+        "current_phase": "phase_3_stories",
+        "phases_completed": [
+          "phase_0_discovery",
+          "phase_1_prd",
+          "phase_2_architecture"
+        ],
+        "artifacts_created": [
+          {
+            "path": "docs/01_Planejamento/historia-008/PRD.md",
+            "phase": "phase_1_prd",
+            "agent": "pm",
+            "timestamp": "2026-02-05T10:30:00Z"
+          },
+          {
+            "path": "docs/01_Planejamento/historia-008/fase-3-architecture.md",
+            "phase": "phase_2_architecture",
+            "agent": "architect",
+            "timestamp": "2026-02-05T10:45:00Z"
+          }
+        ],
+        "user_decisions": {
+          "prd_approval": "approved",
+          "architecture_approval": "approved"
+        },
+        "context": {
+          "input_prompt": "criar ecommerce com login, produtos, carrinho"
+        },
+        "metadata": {
+          "created_at": "2026-02-05T10:15:00Z",
+          "updated_at": "2026-02-05T10:50:00Z",
+          "paused_at": "2026-02-05T10:50:00Z",
+          "resume_count": 0,
+          "total_duration_ms": 2100000
+        }
+      }
+
+# ============================================================
+# CHANGELOG
+# ============================================================
+
+changelog:
+  "1.0":
+    date: "2026-02-05"
+    changes:
+      - Initial implementation
+      - Save/load/resume operations
+      - Rollback support
+      - JSON persistence
+      - Resume count tracking

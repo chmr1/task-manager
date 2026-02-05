@@ -1,0 +1,467 @@
+---
+# agent-router.yaml - Pattern Reusável
+# Genesis Kit v2.0 - Multi-Entry Point System
+# Criado: 2026-02-05
+---
+
+pattern:
+  name: AgentRouter
+  version: 1.0
+  type: reusable_pattern
+  description: |
+    Roteamento inteligente de agentes com base em:
+    - Tipo de tarefa (create_prd, architecture, implement, etc)
+    - Contexto disponível (PRD existe? Architecture existe?)
+    - Skills necessárias (architecture, testing-patterns, etc)
+    - Sistema BMAD vs Antigravity (Genesis agents vs Antigravity agents)
+    
+    Integra com skill 'intelligent-routing' JÁ EXISTENTE.
+
+# ============================================================
+# SCHEMA - Estrutura de Roteamento
+# ============================================================
+
+schema:
+  routing_request:
+    task_type:
+      type: string
+      required: true
+      enum:
+        - create_prd
+        - create_architecture
+        - create_stories
+        - refine_stories
+        - implement_code
+        - test_code
+        - validate_quality
+        - analyze_legacy
+        - scan_debt
+        - brainstorm
+      description: Tipo de tarefa a executar
+    
+    context:
+      type: object
+      required: false
+      properties:
+        workflow_type: string  # auto-bmad, analyze-project, etc
+        bmad_mode: boolean     # true = usar agentes Genesis BMAD
+        prd_exists: boolean
+        architecture_exists: boolean
+        tech_stack: string     # "fullstack", "frontend_only", "backend_api"
+        is_brownfield: boolean
+      description: Contexto da tarefa
+    
+    required_skills:
+      type: array
+      items: string
+      required: false
+      example: ["architecture", "database-design", "api-patterns"]
+      description: Skills que o agente DEVE ter
+
+# ============================================================
+# ROUTING RULES - Regras de Decisão
+# ============================================================
+
+routing_rules:
+  # ──────────────────────────────────────────────────────────
+  # PRD Creation
+  # ──────────────────────────────────────────────────────────
+  create_prd:
+    description: "Criar PRD (Product Requirements Document)"
+    
+    decision_tree:
+      if context.bmad_mode == true:
+        select: pm (Genesis)
+        reason: "BMAD workflow usa agente Genesis com templates específicos"
+        path: "c:\\...\.agent\\agents\\pm.md"
+      
+      elif context.workflow_type == "auto-bmad":
+        select: pm (Genesis)
+        reason: "Auto-bmad requer BMAD compliance"
+        path: "c:\\...\.agent\\agents\\pm.md"
+      
+      else:
+        select: product-manager (Antigravity)
+        reason: "Generic PM tasks usa agente Antigravity"
+        path: "c:\\...\.agent\\agents\\product-manager.md"
+    
+    skills_loaded:
+      - plan-writing
+      - brainstorming
+    
+    fallback:
+      if pm not available:
+        select: analyst
+        reason: "Analyst pode fazer business requirements"
+  
+  # ──────────────────────────────────────────────────────────
+  # Architecture Design
+  # ──────────────────────────────────────────────────────────
+  create_architecture:
+    description: "Criar fase-3-architecture.md"
+    
+    decision_tree:
+      always:
+        select: architect (Genesis)
+        reason: "Único agente especializado em arquitetura BMAD"
+        path: "c:\\...\.agent\\agents\\architect.md"
+    
+    skills_loaded:
+      - architecture
+      - database-design  # Se tech_stack incluir DB
+      - api-patterns     # Se tech_stack incluir API
+    
+    context_requirements:
+      prd_exists: true  # Architecture requer PRD existente
+  
+  # ──────────────────────────────────────────────────────────
+  # Stories Creation
+  # ──────────────────────────────────────────────────────────
+  create_stories:
+    description: "Criar epics e user stories"
+    
+    decision_tree:
+      always:
+        select: sm (Genesis Scrum Master)
+        reason: "SM tem expertise em story breakdown"
+        path: "c:\\...\.agent\\agents\\sm.md"
+    
+    skills_loaded:
+      - plan-writing
+    
+    context_requirements:
+      prd_exists: true
+      architecture_exists: true
+  
+  # ──────────────────────────────────────────────────────────
+  # Stories Refinement
+  # ──────────────────────────────────────────────────────────
+  refine_stories:
+    description: "Refinar stories com acceptance criteria"
+    
+    decision_tree:
+      if context.bmad_mode == true:
+        select: po (Genesis Product Owner)
+        reason: "PO Genesis faz validation e compliance"
+        path: "c:\\...\.agent\\agents\\po.md"
+      
+      else:
+        select: product-owner (Antigravity)
+        reason: "Generic backlog management"
+        path: "c:\\...\.agent\\agents\\product-owner.md"
+    
+    skills_loaded:
+      - plan-writing
+      - clean-code
+  
+  # ──────────────────────────────────────────────────────────
+  # Code Implementation
+  # ──────────────────────────────────────────────────────────
+  implement_code:
+    description: "Implementar código baseado em stories"
+    
+    decision_tree:
+      if context.tech_stack == "fullstack":
+        select: dev (Genesis Full Stack)
+        reason: "Dev Genesis para implementação completa"
+        path: "c:\\...\.agent\\agents\\dev.md"
+      
+      elif context.tech_stack == "frontend_only":
+        parallel:
+          - select: frontend-specialist (Antigravity)
+            reason: "Especialista em React/UI"
+      
+      elif context.tech_stack == "backend_api":
+        parallel:
+          - select: backend-specialist (Antigravity)
+            reason: "Especialista em API/Node/Python"
+          - select: database-architect (Antigravity)
+            reason: "Schema design paralelo"
+      
+      elif context.tech_stack == "fullstack_parallel":
+        parallel:
+          - select: frontend-specialist
+          - select: backend-specialist
+          - select: database-architect
+          - select: test-engineer
+        reason: "Implementação paralela completa"
+    
+    skills_loaded:
+      - clean-code
+      - testing-patterns  # TDD
+  
+  # ──────────────────────────────────────────────────────────
+  # Testing
+  # ──────────────────────────────────────────────────────────
+  test_code:
+    description: "Escrever testes (unit, integration, E2E)"
+    
+    decision_tree:
+      if test_type == "unit" OR test_type == "integration":
+        select: test-engineer (Antigravity)
+        reason: "TDD specialist"
+        path: "c:\\...\.agent\\agents\\test-engineer.md"
+      
+      elif test_type == "e2e" OR test_type == "automation":
+        select: qa-automation-engineer (Antigravity)
+        reason: "Playwright/Cypress expert"
+        path: "c:\\...\.agent\\agents\\qa-automation-engineer.md"
+    
+    skills_loaded:
+      - testing-patterns
+      - tdd-workflow
+      - webapp-testing  # Se E2E
+  
+  # ──────────────────────────────────────────────────────────
+  # Quality Validation
+  # ──────────────────────────────────────────────────────────
+  validate_quality:
+    description: "Quality gates (PASS/FAIL decision)"
+    
+    decision_tree:
+      always:
+        select: qa (Genesis Test Architect)
+        reason: "QA Genesis faz gates de qualidade BMAD"
+        path: "c:\\...\.agent\\agents\\qa.md"
+    
+    scripts_executed:
+      - lint_runner.py
+      - security_scan.py
+      - test_runner.py (coverage check)
+      - accessibility_checker.py
+    
+    output:
+      - QA gate decision (PASS/CONCERNS/FAIL)
+      - Gate file: qa.qaLocation/gates/{epic}.{story}-{slug}.yml
+  
+  # ──────────────────────────────────────────────────────────
+  # Brownfield Analysis
+  # ──────────────────────────────────────────────────────────
+  analyze_legacy:
+    description: "Analisar projeto legado (brownfield)"
+    
+    decision_tree:
+      parallel:
+        discovery:
+          select: explorer-agent (Antigravity)
+          reason: "Codebase mapping specialist"
+          output: project-structure.md
+        
+        architecture_mapping:
+          select: code-archaeologist (Antigravity)
+          reason: "Reverse engineering de arquitetura"
+          output: architecture-discovered.md
+        
+        security_scan:
+          select: security-auditor (Antigravity)
+          reason: "CVE detection"
+          output: security-report.md
+        
+        coverage_check:
+          select: test-engineer (Antigravity)
+          reason: "Test coverage analysis"
+          output: test-coverage-report.md
+    
+    skills_loaded:
+      - code-refactoring-tech-debt
+      - vulnerability-scanner
+  
+  # ──────────────────────────────────────────────────────────
+  # Tech Debt Scan
+  # ──────────────────────────────────────────────────────────
+  scan_debt:
+    description: "Quick tech debt scan"
+    
+    decision_tree:
+      always:
+        select: code-archaeologist (Antigravity)
+        reason: "Tech debt expert"
+        path: "c:\\...\.agent\\agents\\code-archaeologist.md"
+    
+    skills_loaded:
+      - code-refactoring-tech-debt
+    
+    scripts_executed:
+      - dependency_analyzer.py
+      - lint_runner.py
+      - test_runner.py (coverage only)
+    
+    output:
+      - tech-debt-report.md (prioritized roadmap)
+  
+  # ──────────────────────────────────────────────────────────
+  # Brainstorm
+  # ──────────────────────────────────────────────────────────
+  brainstorm:
+    description: "Socratic questioning for clarification"
+    
+    decision_tree:
+      workflow: /brainstorm  # Workflow JÁ EXISTE
+      reason: "Skill brainstorming integrada"
+    
+    agents_used:
+      - pm (para converter brainstorm → PRD)
+      - analyst (para business context)
+
+# ============================================================
+# INTEGRATION - Intelligent Routing Skill
+# ============================================================
+
+integration:
+  intelligent_routing_skill:
+    path: "c:\\...\.agent\\skills\\intelligent-routing\\SKILL.md"
+    status: "JÁ EXISTE"
+    
+    usage: |
+      # Agent-router.yaml INTEGRA com intelligent-routing
+      
+      # Quando
+
+ user NÃO menciona agente explicitamente:
+      result = intelligent_routing.auto_select(
+        task_description: "criar PRD",
+        context: { bmad_mode: true }
+      )
+      
+      # intelligent_routing usa agent-router rules
+      selected_agent = agent_router.create_prd.decision_tree(context)
+      
+      # Retorna: "pm" (Genesis)
+
+# ============================================================
+# USAGE EXAMPLES
+# ============================================================
+
+usage_examples:
+  example_1_auto_bmad:
+    workflow: "/auto-bmad"
+    prompt: "criar ecommerce com login"
+    
+    routing_sequence:
+      phase_1_prd:
+        request:
+          task_type: create_prd
+          context: { bmad_mode: true }
+        result:
+          agent: pm (Genesis)
+          skills: [plan-writing, brainstorming]
+      
+      phase_2_architecture:
+        request:
+          task_type: create_architecture
+          context: { prd_exists: true }
+        result:
+          agent: architect (Genesis)
+          skills: [architecture, database-design, api-patterns]
+      
+      phase_3_stories:
+        request:
+          task_type: create_stories
+          context: { prd_exists: true, architecture_exists: true }
+        result:
+          agent: sm (Genesis)
+          skills: [plan-writing]
+      
+      phase_5_implementation:
+        request:
+          task_type: implement_code
+          context: { tech_stack: "fullstack_parallel" }
+        result:
+          agents:
+            - frontend-specialist (Antigravity)
+            - backend-specialist (Antigravity)
+            - database-architect (Antigravity)
+            - test-engineer (Antigravity)
+          mode: parallel
+  
+  example_2_analyze_project:
+    workflow: "/analyze-project"
+    project_path: "c:\\legacy-php-app"
+    
+    routing_sequence:
+      phase_1_discovery:
+        request:
+          task_type: analyze_legacy
+          context: { is_brownfield: true }
+        result:
+          agents:  # Parallel
+            - explorer-agent
+            - code-archaeologist
+            - security-auditor
+            - test-engineer
+      
+      phase_4_debt:
+        request:
+          task_type: scan_debt
+        result:
+          agent: code-archaeologist
+          skill: code-refactoring-tech-debt
+
+# ============================================================
+# TESTING
+# ============================================================
+
+testing:
+  unit_tests:
+    test_prd_creation_bmad:
+      input:
+        task_type: create_prd
+        context: { bmad_mode: true }
+      expect:
+        agent: pm (Genesis)
+    
+    test_prd_creation_generic:
+      input:
+        task_type: create_prd
+        context: { bmad_mode: false }
+      expect:
+        agent: product-manager (Antigravity)
+    
+    test_fullstack_parallel:
+      input:
+        task_type: implement_code
+        context: { tech_stack: "fullstack_parallel" }
+      expect:
+        agents: [frontend-specialist, backend-specialist, 
+                database-architect, test-engineer]
+        mode: parallel
+  
+  integration_tests:
+    test_intelligent_routing_integration:
+      scenario: "User não menciona agente, intelligent-routing auto-seleciona"
+      input:
+        task: "Criar PRD para novo projeto"
+        user_mention: null
+      expect:
+        intelligent_routing_invoked: true
+        agent_selected: pm (Genesis)
+
+# ============================================================
+# METRICS
+# ============================================================
+
+metrics:
+  track:
+    - agent_selections_total (por agente)
+    - routing_decision_time_ms
+    - fallback_invocations
+    - parallel_executions_count
+  
+  report:
+    top_agents: [pm, architect, dev, qa, code-archaeologist]
+    most_common_task_type: create_prd
+    parallel_efficiency: 85%
+
+# ============================================================
+# CHANGELOG
+# ============================================================
+
+changelog:
+  "1.0":
+    date: "2026-02-05"
+    changes:
+      - Initial implementation
+      - 9 routing rules (PRD, architecture, stories, code, test, validate, analyze, debt, brainstorm)
+      - Integration with intelligent-routing skill
+      - Parallel agent support
+      - Context-aware decisions

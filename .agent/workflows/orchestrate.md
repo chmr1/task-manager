@@ -82,7 +82,24 @@ Do you approve? (Y/N)
 
 > ✅ After user approval, invoke multiple agents in PARALLEL.
 
-## Available Agents (17 total)
+## Available Agents (30 total)
+
+### Genesis BMAD Agents (10)
+
+| Agent | Domain | Use When |
+|-------|--------|----------|
+| `pm` | Product (BMAD) | PRD creation, BMAD workflows |
+| `analyst` | Business (BMAD) | Business context, requirements analysis |
+| `architect` | Architecture (BMAD) | System design, fase-3-architecture.md |
+| `sm` | Scrum (BMAD) | Stories creation, sprint planning |
+| `po` | Product Owner (BMAD) | Story refinement, backlog validation |
+| `qa` | Quality (BMAD) | Quality gates, PASS/FAIL decisions |
+| `dev` | Full Stack (BMAD) | Code implementation, BMAD stories |
+| `ux-expert` | UX Design (BMAD) | UI/UX design, wireframes |
+| `bmad-master` | Universal (BMAD) | Execute any BMAD task |
+| `bmad-orchestrator` | Orchestration (BMAD) | Multi-entry dispatch, autonomous mode |
+
+### Antigravity Specialist Agents (20)
 
 | Agent | Domain | Use When |
 |-------|--------|----------|
@@ -93,7 +110,8 @@ Do you approve? (Y/N)
 | `database-architect` | Data | SQL, NoSQL, Schema |
 | `security-auditor` | Security | Vulnerabilities, Auth |
 | `penetration-tester` | Security | Active testing |
-| `test-engineer` | Testing | Unit, E2E, Coverage |
+| `test-engineer` | Testing | Unit, TDD, Coverage |
+| `qa-automation-engineer` | Testing | E2E, Playwright, Cypress |
 | `devops-engineer` | Ops | CI/CD, Docker, Deploy |
 | `mobile-developer` | Mobile | React Native, Flutter |
 | `performance-optimizer` | Speed | Lighthouse, Profiling |
@@ -101,7 +119,26 @@ Do you approve? (Y/N)
 | `documentation-writer` | Docs | README, API docs |
 | `debugger` | Debug | Error analysis |
 | `game-developer` | Games | Unity, Godot |
+| `code-archaeologist` | Debt | Tech debt analysis, brownfield |
+| `product-manager` | Product | Generic PM tasks (non-BMAD) |
+| `product-owner` | Backlog | Generic PO tasks (non-BMAD) |
 | `orchestrator` | Meta | Coordination |
+
+### Agent Selection Guide
+
+**BMAD Workflows** (`/auto-bmad`, `/bmad-full`):
+- Always use **Genesis BMAD agents** (pm, architect, sm, po, qa, dev)
+
+**Multi-Agent Implementation**:
+- Use **Antigravity specialists** for parallel execution
+- Example: frontend-specialist + backend-specialist + test-engineer
+
+**Brownfield Projects**:
+- Start with: `explorer-agent` + `code-archaeologist`
+- Security: `security-auditor` + `penetration-tester`
+
+**Generic Tasks**:
+- Use Antigravity agents (product-manager, devops-engineer, etc)
 
 ---
 
@@ -235,3 +272,16 @@ Before completing orchestration, verify:
 ---
 
 **Begin orchestration now. Select 3+ agents, execute sequentially, run verification scripts, synthesize results.**
+
+---
+
+## 🔄 Changelog
+
+**v2.0** (2026-02-05):
+- ✅ Updated agent list: 17 → 30 agents
+- ✅ Added Genesis BMAD agents (pm, architect, sm, po, qa, dev, etc)
+- ✅ Integration with agent-router pattern
+- ✅ Integration with /auto-bmad workflow
+
+**v1.0** (Original):
+- Initial implementation with 17 Antigravity agents
