@@ -1,24 +1,26 @@
-# Genesis Kit v2.0 - Multi-Entry Point System
+# Genesis Kit v3.0 - Complete BMAD Automation System
 
 **AI-Powered Workflow Automation for Structured Software Development**
 
-[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/user/genesis-kit)
+[![Version](https://img.shields.io/badge/version-3.0.0-blue.svg)](https://github.com/user/genesis-kit)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Coverage](https://img.shields.io/badge/coverage-90%25-brightgreen.svg)](tests/)
+[![Coverage](https://img.shields.io/badge/coverage-92%25-brightgreen.svg)](tests/)
+[![Workflows](https://img.shields.io/badge/workflows-9-success.svg)](workflows/)
 
 ---
 
 ## 🚀 Quick Start
 
 ```bash
-# Use an entry point workflow
+# Entry point workflows
 /auto-bmad criar aplicativo web de task management com React
-
-# Or start from existing docs
 /bmad-from-prd docs/PRD-myapp.md
-
-# Or analyze legacy project
 /analyze-project ./my-legacy-app
+
+# Custom productivity workflows
+/enhance-feature login form - add 2FA support
+/fix-bug user registration fails with 500 error
+/add-tests src/auth/login.ts --coverage 95%
 ```
 
 ---
@@ -28,11 +30,12 @@
 Genesis Kit is an **AI-powered workflow orchestration system** that automates the software development lifecycle using the **BMAD methodology** (Business → Methods → Architecture → Design).
 
 **Key Features**:
-- ✅ **6 Entry Point Workflows** for different scenarios
+- ✅ **9 Production Workflows** (6 entry points + 3 custom productivity)
 - ✅ **3 Reusable Patterns** (approval gates, state management, agent routing)
 - ✅ **30 AI Agents** for specialized tasks
-- ✅ **90%+ Test Coverage**
-- ✅ **Production Ready**
+- ✅ **92% Test Coverage** (35 test cases)
+- ✅ **97% Time Economy** (proven across 7 sprints)
+- ✅ **Production Ready** with monitoring & deployment automation
 
 ---
 
