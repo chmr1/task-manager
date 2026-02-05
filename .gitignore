@@ -1,0 +1,147 @@
+# =====================================
+# Genesis - .gitignore
+# =====================================
+
+# Pasta BMAD (metodologia externa)
+#_bmad/
+#_bmad-output/
+
+# =====================================
+# Arquivos Temporários e Gerados
+# =====================================
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+dist/
+build/
+.cache/
+*.tsbuildinfo
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+pip-log.txt
+pip-delete-this-directory.txt
+
+# IDEs e Editores
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Ambientes e Secrets
+.env
+.env.local
+.env.*.local
+.env.production
+.env.staging
+.env.development
+*.pem
+*.key
+secrets/
+
+# Banco de Dados Local
+*.sqlite
+*.sqlite3
+*.db
+data/
+postgres-data/
+mysql-data/
+
+# Testes
+coverage/
+.nyc_output/
+.jest/
+test-results/
+junit.xml
+
+# Build e Deploy
+*.tar.gz
+*.zip
+deploy/
+releases/
+
+# =====================================
+# Genesis: Mantém Estrutura de Pastas
+# =====================================
+
+# Mantém pastas vazias (force commit de estrutura)
+!docs/01_Planejamento/.gitkeep
+!docs/02_Chat/.gitkeep
+!docs/03_Setup/.gitkeep
+!docs/04_Troubleshooting/.gitkeep
+!docs/05_Arquivo/.gitkeep
+
+# =====================================
+# Genesis: Arquivos Temporários (Ignore)
+# =====================================
+
+# Exportações temporárias de chat
+docs/02_Chat/*.tmp
+docs/02_Chat/*.bak
+
+# Arquivos em depósito (exceto README)
+#docs/05_Arquivo/
+#!docs/05_Arquivo/README.md
+
+# Rascunhos e notas pessoais
+docs/**/*draft*
+docs/**/*rascunho*
+docs/**/*WIP*
+
+# =====================================
+# OS Específico
+# =====================================
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Linux
+.directory
+.Trash-*
+
+# =====================================
+# Opcional: Descomente se necessário
+# =====================================
+
+# Uncomment to ignore compiled binaries
+# *.exe
+# *.dll
+# *.so
+# *.dylib
+
+# Uncomment to ignore Docker volumes
+# docker-compose.override.yml
+# .docker/
