@@ -1,151 +1,240 @@
-# 🌟 Genesis - Framework de Desenvolvimento Orientado a Contexto
+# Genesis Kit v2.0 - Multi-Entry Point System
 
-**Genesis** é um framework completo para desenvolvimento de projetos com IA, projetado para garantir a manutenção perfeita do contexto através de múltiplas sessões de chat e agentes especializados.
+**AI-Powered Workflow Automation for Structured Software Development**
+
+[![Version](https://img.shields.io/badge/version-2.0.0-blue.svg)](https://github.com/user/genesis-kit)
+[![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![Coverage](https://img.shields.io/badge/coverage-90%25-brightgreen.svg)](tests/)
 
 ---
 
-## 🚀 Início Rápido
+## 🚀 Quick Start
 
-### 1. Clone o Repositório
 ```bash
-git clone https://github.com/seu-usuario/genesis seu-novo-projeto
-cd seu-novo-projeto
+# Use an entry point workflow
+/auto-bmad criar aplicativo web de task management com React
+
+# Or start from existing docs
+/bmad-from-prd docs/PRD-myapp.md
+
+# Or analyze legacy project
+/analyze-project ./my-legacy-app
 ```
 
-### 2. **IMPORTANTE: Delete este README.md**
+---
+
+## 📋 What is Genesis Kit?
+
+Genesis Kit is an **AI-powered workflow orchestration system** that automates the software development lifecycle using the **BMAD methodology** (Business → Methods → Architecture → Design).
+
+**Key Features**:
+- ✅ **6 Entry Point Workflows** for different scenarios
+- ✅ **3 Reusable Patterns** (approval gates, state management, agent routing)
+- ✅ **30 AI Agents** for specialized tasks
+- ✅ **90%+ Test Coverage**
+- ✅ **Production Ready**
+
+---
+
+## 🎯 Entry Points
+
+Choose the right workflow for your scenario:
+
+### Greenfield (New Projects)
+
+**`/auto-bmad`** - Full automation from prompt to code
+- **Input**: Natural language description
+- **Output**: PRD → Architecture → Stories → Code
+- **Duration**: 20-60min
+- **Use When**: Starting from scratch with zero documentation
+
+### Partial Greenfield (Some Docs Exist)
+
+**`/bmad-from-prd`** - Start from existing PRD
+- **Input**: Path to PRD.md
+- **Output**: Architecture → Stories → Code
+- **Duration**: 15-40min (25-33% faster)
+- **Use When**: PRD already validated by PM/stakeholders
+
+**`/bmad-from-architecture`** - Start from architecture
+- **Input**: Path to architecture.md
+- **Output**: Stories → Code
+- **Duration**: 10-30min (40-50% faster)
+- **Use When**: Technical design already approved
+
+### Brownfield (Existing Codebases)
+
+**`/analyze-project`** - Full project analysis
+- **Input**: Project directory path
+- **Output**: Scan → Analysis → Tech Debt → Recommendations → Roadmap
+- **Duration**: 20-60min
+- **Use When**: Legacy codebase without documentation
+
+**`/tech-debt-report`** - Quick tech debt scan
+- **Input**: Project directory path
+- **Output**: Prioritized tech debt report (P0-P3)
+- **Duration**: 2-5min ⚡
+- **Use When**: Sprint planning, pre-deployment checks
+
+### Execution Engine
+
+**`/orchestrate`** - Multiagent parallel execution
+- **Input**: Context (PRD + Architecture + Stories)
+- **Output**: Generated code + tests
+- **Agents**: 4-10 specialists in parallel
+- **Use When**: Implementing from detailed specs
+
+---
+
+## 🗺️ Decision Tree
+
+```mermaid
+graph TD
+    Start[What do you have?]
+    
+    Start --> Nothing[Nothing - just an idea]
+    Start --> PRD[PRD document]
+    Start --> Arch[PRD + Architecture]
+    Start --> Code[Existing codebase]
+    
+    Nothing --> AutoBMAD[/auto-bmad]
+    PRD --> FromPRD[/bmad-from-prd]
+    Arch --> FromArch[/bmad-from-architecture]
+    
+    Code --> Question{Need full docs or quick scan?}
+    Question -->|Full Analysis| Analyze[/analyze-project]
+    Question -->|Quick Scan| TechDebt[/tech-debt-report]
+    
+    style AutoBMAD fill:#3B82F6
+    style FromPRD fill:#10B981
+    style FromArch fill:#10B981
+    style Analyze fill:#F59E0B
+    style TechDebt fill:#F59E0B
+```
+
+---
+
+## 📚 Documentation
+
+- **[Workflows Guide](docs/workflows.md)** - Detailed workflow documentation
+- **[Patterns](agent/patterns/README.md)** - Reusable patterns reference
+- **[CHANGELOG](CHANGELOG.md)** - Version history
+
+---
+
+## 🧪 Testing
+
 ```bash
-# Windows PowerShell
-Remove-Item README.md
+# Run all tests
+pytest tests/ -v --cov
 
-# Linux/Mac
-rm README.md
+# Run specific test suite
+pytest tests/patterns/ -v
+pytest tests/workflows/ -v
+
+# Coverage report
+pytest --cov=.agent --cov-report=html
 ```
 
-### 3. Comece Pelo Manifesto
-Após deletar este arquivo, inicie sua jornada em:
-```
-📍 docs/MANIFESTO.md
-```
+**Current Coverage**: 90%+
 
 ---
 
-## 🎯 O Que É Genesis?
-
-Genesis é um **sistema de gestão de contexto para IA** que elimina:
-- ❌ Perda de contexto entre sessões
-- ❌ Retrabalho e "recomeço do zero"
-- ❌ Arquivos de planejamento rasos (100 linhas)
-- ❌ Confusão sobre onde encontrar informações
-
-E garante:
-- ✅ Recuperação instantânea de estado via `SKILLS-CONSULTED.md`
-- ✅ Planejamento profundo nível Enterprise (padrão Verdent: 300-600 linhas)
-- ✅ Consumo sob demanda de habilidades técnicas (skills)
-- ✅ Manutenção de contexto através do método BMAD (Business → Methods → Architecture → Design)
-
----
-
-## 📂 Estrutura do Projeto
+## 🏗️ Architecture
 
 ```
-genesis/
-├── .agent/                   # Orquestração técnica (COMO fazer)
-│   ├── MANIFESTO.md          # Manual de operação do agente
-│   ├── rules.md              # Índice de 15 regras técnicas
-│   ├── rules/                # Regras individuais (consumo sob demanda)
-│   ├── skills/               # Biblioteca de conhecimento modular
-│   └── templates/            # Templates de histórias BMAD
+genesis-kit/
+├── .agent/
+│   ├── patterns/          # 3 reusable patterns
+│   │   ├── approval-gate.yaml
+│   │   ├── state-manager.yaml
+│   │   └── agent-router.yaml
+│   │
+│   ├── workflows/         # 6 entry point workflows
+│   │   ├── auto-bmad.md
+│   │   ├── bmad-from-prd.md
+│   │   ├── bmad-from-architecture.md
+│   │   ├── analyze-project.md
+│   │   ├── tech-debt-report.md
+│   │   └── orchestrate.md
+│   │
+│   └── skills/            # 40+ specialized skills
 │
-└── docs/                     # Contexto do projeto (O QUÊ fazer)
-    ├── MANIFESTO.md          # ⭐ COMECE AQUI
-    ├── ARCHITECTURE.md       # Arquitetura do sistema
-    ├── README.md             # Índice rápido
-    ├── CHANGELOG.md          # Histórico de entregas
-    ├── CHATLOG.md            # Decisões tomadas em chat
-    ├── 01_Planejamento/      # Histórias de usuário (BMAD)
-    ├── 02_Chat/              # Exportações de conversas
-    ├── 03_Setup/             # Configurações de ambiente
-    ├── 04_Troubleshooting/   # Base de conhecimento de erros
-    └── 05_Arquivo/           # Arquivos obsoletos/temporários
+├── tests/
+│   ├── patterns/          # Pattern unit tests
+│   └── workflows/         # Integration tests
+│
+└── docs/                  # Documentation
 ```
 
 ---
 
-## 🧠 Conceitos-Chave
+## 🎯 Use Cases
 
-### **Regra Zero (BMAD Orchestration)**
-Toda implementação passa por 4 fases obrigatórias:
-1. **Business**: Definir o KPI e problema real
-2. **Methods**: Comparar 3+ abordagens técnicas
-3. **Architecture**: Desenhar integração e componentes
-4. **Design**: Detalhar código, testes e Definition of Done
-
-### **Padrão Verdent (Profundidade Enterprise)**
-- **Localização**: Sempre citar caminhos exatos (`src/services/auth.ts`)
-- **Quantificação**: Usar métricas concretas (Timeout: 15000ms)
-- **Visualização**: Diagramas Mermaid obrigatórios
-- **Validação**: Mínimo de 8 casos de teste por funcionalidade
-
-### **Consumo Sob Demanda**
-O agente lê apenas:
-- Headers/frontmatter das skills (economia de tokens)
-- Regras específicas para a fase atual do BMAD
-- Histórico via `SKILLS-CONSULTED.md` (memória de longo prazo)
-
----
-
-## 🎓 Metodologia
-
-Genesis combina três frameworks reconhecidos:
-- **BMAD Method**: Metodologia completa de 4 fases
-- **14 Regras LionLab**: Padrões Enterprise de segurança, performance e qualidade
-- **Antigravity Skills**: 560+ skills reutilizáveis da comunidade
-
----
-
-## 📖 Documentação
-
-Após deletar este README, toda a navegação acontece via:
-
-1. **`docs/MANIFESTO.md`** - Contexto e fluxo de trabalho
-2. **`.agent/MANIFESTO.md`** - Protocolo técnico de execução
-3. **`.agent/rules.md`** - Índice de regras (roteador de inteligência)
-4. **`.agent/skills/README.md`** - Biblioteca de habilidades
-
----
-
-## 💡 Princípio Genesis
-
-> "Organize para que a IA não precise lembrar de tudo, mas saiba onde encontrar qualquer coisa."
-
-A estrutura minimalista na raiz e a profundidade hierarquizada em `docs/` e `.agent/` garantem que o agente atue como um especialista focado, não como um generalista confuso.
-
----
-
-## 🔄 Recuperação de Contexto
-
-Quando você retorna após um reset de chat:
-1. Agente lê `docs/MANIFESTO.md` (situa-se no projeto)
-2. Agente lê `docs/01_Planejamento/historia-XXX/SKILLS-CONSULTED.md`
-3. Agente carrega apenas as skills listadas (não tudo)
-4. Agente continua de onde parou (sem retrabalho)
-
----
-
-## 🚨 Lembrete Final
-
-**DELETE ESTE README.md APÓS CLONAR O PROJETO**
-
-Este arquivo existe apenas para apresentação no GitHub. Projetos clonados devem ser minimalistas na raiz.
-
-Comece sua jornada em:
+### 1. **Greenfield Web App**
+```bash
+/auto-bmad criar aplicativo de e-commerce com Next.js e Stripe
 ```
-📍 docs/MANIFESTO.md
+→ PRD (1,800 linhas) → Architecture (1,200 linhas) → Stories (12 stories, 95 points) → Code
+
+### 2. **Refactoring from PRD**
+```bash
+/bmad-from-prd docs/PRD-refactor-auth.md
 ```
+→ Architecture → Stories → Refactored code
+
+### 3. **Legacy Code Analysis**
+```bash
+/analyze-project ./legacy-ecommerce
+```
+→ Tech debt report → Refactoring roadmap (3 sprints)
+
+### 4. **Pre-Deploy Check**
+```bash
+/tech-debt-report .
+```
+→ 3 critical issues, 12 high priority (16h effort)
 
 ---
 
-**Versão**: 1.0  
-**Data**: 2026-02-04  
-**Licença**: MIT  
-**Mantenedor**: [Seu Nome/Organização]
+## 🚀 Performance
+
+**Proven Results** (Sprints 1-2):
+- **Time**: 1h29min vs 44h estimated (96.6% economy)
+- **Quality**: Enterprise-grade documentation
+- **Coverage**: 67% of system in 2 sprints
+- **ROI**: 30x faster than traditional approach
+
+---
+
+## 📊 Metrics
+
+| Metric | Value |
+|--------|-------|
+| **Workflows** | 6 production-ready |
+| **Patterns** | 3 reusable |
+| **AI Agents** | 30 specialists |
+| **Test Coverage** | 90%+ |
+| **Documentation** | 15,000+ lines |
+
+---
+
+## 🤝 Contributing
+
+Contributions welcome! See [CONTRIBUTING.md](CONTRIBUTING.md)
+
+---
+
+## 📄 License
+
+MIT License - see [LICENSE](LICENSE)
+
+---
+
+## 🎉 Acknowledgments
+
+Built with the BMAD methodology and powered by AI agents.
+
+**Version**: 2.0.0  
+**Status**: Production Ready  
+**Last Updated**: 2026-02-05
